@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BIGFACE - Zapier Automation Demo</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif; background: #f5f5f5; }
+    
+    .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 2rem; text-align: center; }
+    .header h1 { font-size: 28px; margin-bottom: 8px; }
+    .header p { font-size: 14px; opacity: 0.9; }
+    
+    .container { max-width: 900px; margin: 0 auto; padding: 2rem 1rem; }
+    
+    .section { background: white; border: 0.5px solid #e0e0e0; border-radius: 12px; padding: 2rem; margin-bottom: 2rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .section h2 { font-size: 18px; font-weight: 500; margin-bottom: 1.5rem; color: #333; }
+    
+    .form-group { margin-bottom: 1.5rem; }
+    .form-group label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 8px; color: #333; }
+    input, textarea, select { width: 100%; padding: 10px 12px; font-size: 14px; border: 0.5px solid #e0e0e0; border-radius: 8px; font-family: inherit; }
+    input:focus, textarea:focus, select:focus { outline: none; border-color: #667eea; box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1); }
+    
+    .button { background: #667eea; color: white; padding: 10px 24px; border: none; border-radius: 8px; font-weight: 500; font-size: 14px; cursor: pointer; transition: background 0.2s; }
+    .button:hover { background: #5568d3; }
+    .button:active { transform: scale(0.98); }
+    
+    .button.secondary { background: transparent; color: #667eea; border: 1px solid #667eea; }
+    .button.secondary:hover { background: rgba(102, 126, 234, 0.05); }
+    
+    .workflow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; align-items: center; margin-top: 2rem; }
+    .workflow-step { background: #f5f5f5; padding: 1.5rem; border-radius: 8px; text-align: center; border: 1px solid #e0e0e0; }
+    .workflow-step.active { background: #667eea; color: white; border-color: #667eea; }
+    .workflow-step .step-number { font-size: 24px; font-weight: 600; margin-bottom: 8px; }
+    .workflow-step .step-label { font-size: 13px; font-weight: 500; }
+    
+    .arrow { display: flex; align-items: center; justify-content: center; font-size: 20px; color: #bbb; }
+    
+    .success-msg { background: #e8f5e9; border: 1px solid #4caf50; border-radius: 8px; padding: 1rem; margin-top: 1.5rem; display: none; }
+    .success-msg.show { display: block; }
+    .success-msg h3 { color: #2e7d32; font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+    .success-msg p { color: #558b2f; font-size: 13px; line-height: 1.6; }
+    
+    .zapier-flow { background: #f9f9f9; border-radius: 8px; padding: 1.5rem; margin-top: 2rem; border: 1px solid #e0e0e0; }
+    .zapier-flow h3 { font-size: 16px; font-weight: 500; margin-bottom: 1rem; color: #333; }
+    
+    .flow-item { display: flex; align-items: center; gap: 12px; padding: 12px; background: white; border-radius: 8px; margin-bottom: 8px; font-size: 13px; border: 1px solid #e0e0e0; }
+    .flow-icon { width: 28px; height: 28px; background: #667eea; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px; flex-shrink: 0; }
+    .flow-icon.complete { background: #4caf50; }
+    
+    .invited-list { margin-top: 1.5rem; }
+    .invite-card { background: white; border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px; margin-bottom: 8px; display: flex; align-items: center; gap: 12px; }
+    .invite-avatar { width: 32px; height: 32px; background: #667eea; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px; color: white; flex-shrink: 0; }
+    .invite-info { flex: 1; }
+    .invite-name { font-weight: 500; font-size: 13px; color: #333; }
+    .invite-email { font-size: 12px; color: #999; }
+    .invite-status { font-size: 11px; background: #e8f5e9; color: #2e7d32; padding: 4px 8px; border-radius: 4px; }
+    
+    .event-details { background: #f5f5f5; padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem; display: none; border: 1px solid #e0e0e0; }
+    .event-details.show { display: block; }
+    .event-detail-item { display: flex; gap: 12px; margin-bottom: 12px; }
+    .event-detail-item:last-child { margin-bottom: 0; }
+    .event-detail-icon { font-size: 18px; }
+    .event-detail-text { font-size: 13px; }
+    .event-detail-label { color: #999; font-weight: 500; }
+    .event-detail-value { color: #333; }
+    
+    .invitee-container { margin-bottom: 1.5rem; }
+    .invitee-list { display: flex; flex-direction: column; gap: 12px; }
+    .invitee-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: flex-end; }
+    .invitee-row input { margin-bottom: 0; }
+    .remove-btn { background: #f44336; color: white; padding: 8px 16px; border: none; border-radius: 8px; font-weight: 500; font-size: 13px; cursor: pointer; transition: background 0.2s; }
+    .remove-btn:hover { background: #da190b; }
+    
+    .add-more-label { font-size: 13px; color: #999; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <h1>BIGFACE</h1>
+  <p>Community & Networking Platform</p>
+</div>
+
+<div class="container">
+  
+  <!-- Event Selection Section -->
+  <div class="section">
+    <h2>RSVP to an Event</h2>
+    <form id="eventForm">
+      <div class="form-group">
+        <label for="eventSelect">Select an Event</label>
+        <select id="eventSelect" required>
+          <option value="">Choose an event...</option>
+          <option value="tech-summit">Tech Innovation Summit 2024</option>
+          <option value="startup-mixer">Startup Mixer & Networking</option>
+          <option value="design-workshop">UX/UI Design Workshop</option>
+          <option value="ai-conference">AI & Machine Learning Conference</option>
+          <option value="product-launch">New Product Launch Party</option>
+        </select>
+      </div>
+      
+      <!-- Event Details (shown when selected) -->
+      <div class="event-details" id="eventDetails">
+        <div class="event-detail-item">
+          <div class="event-detail-icon">📅</div>
+          <div class="event-detail-text">
+            <div class="event-detail-label">Date & Time</div>
+            <div class="event-detail-value" id="detailDate"></div>
+          </div>
+        </div>
+        <div class="event-detail-item">
+          <div class="event-detail-icon">📍</div>
+          <div class="event-detail-text">
+            <div class="event-detail-label">Location</div>
+            <div class="event-detail-value" id="detailLocation"></div>
+          </div>
+        </div>
+        <div class="event-detail-item">
+          <div class="event-detail-icon">📝</div>
+          <div class="event-detail-text">
+            <div class="event-detail-label">Description</div>
+            <div class="event-detail-value" id="detailDescription"></div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Invitees Section -->
+      <div class="invitee-container">
+        <label style="display: block; font-size: 14px; font-weight: 500; margin-bottom: 12px; color: #333;">Invite People</label>
+        <div class="invitee-list" id="inviteeList">
+          <div class="invitee-row">
+            <input type="text" class="invitee-name" placeholder="Name" required>
+            <input type="email" class="invitee-email" placeholder="Email address" required>
+            <button type="button" class="remove-btn" style="visibility: hidden;">Remove</button>
+          </div>
+        </div>
+        <p class="add-more-label">Add up to 10 people per invitation batch</p>
+        <button type="button" id="addMoreBtn" class="button secondary" style="width: 100%;">+ Add Another Person</button>
+      </div>
+      
+      <button type="submit" class="button" style="width: 100%;">Send Personalized Invitations</button>
+    </form>
+    
+    <!-- Success Message -->
+    <div class="success-msg" id="successMsg">
+      <h3>✓ Invitations Sent Successfully!</h3>
+      <p>Zapier is now sending out personalized invitations automatically to all attendees...</p>
+    </div>
+  </div>
+  
+  <!-- Workflow Visualization -->
+  <div class="section">
+    <h2>Automation Workflow</h2>
+    <div class="workflow">
+      <div class="workflow-step active">
+        <div class="step-number">1</div>
+        <div class="step-label">Form Submitted</div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="workflow-step" id="step2">
+        <div class="step-number">2</div>
+        <div class="step-label">Zapier Triggered</div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="workflow-step" id="step3">
+        <div class="step-number">3</div>
+        <div class="step-label">Emails Sent</div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Zapier Flow Details -->
+  <div class="section">
+    <div class="zapier-flow">
+      <h3>🔌 Zapier Automation Flow</h3>
+      <div class="flow-item" id="flow1">
+        <div class="flow-icon">1</div>
+        <div>Trigger: Invitations submitted for an event</div>
+      </div>
+      <div class="flow-item" id="flow2">
+        <div class="flow-icon">2</div>
+        <div>Parse event data, names, and email addresses</div>
+      </div>
+      <div class="flow-item" id="flow3">
+        <div class="flow-icon">3</div>
+        <div>Format personalized invitation emails with names</div>
+      </div>
+      <div class="flow-item" id="flow4">
+        <div class="flow-icon">4</div>
+        <div>Send custom emails to each invitee via Gmail/Outlook</div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Live Invitations -->
+  <div class="section">
+    <h2>Live Invitations Sent</h2>
+    <div class="invited-list" id="invitedList" style="display: none;">
+      <!-- Populated dynamically -->
+    </div>
+    <p id="noInvites" style="color: #999; font-size: 14px;">No invitations sent yet. Select an event, add invitees, and send invitations to see the automation in action!</p>
+  </div>
+
+</div>
+
+<script>
+  const form = document.getElementById('eventForm');
+  const eventSelect = document.getElementById('eventSelect');
+  const eventDetails = document.getElementById('eventDetails');
+  const successMsg = document.getElementById('successMsg');
+  const invitedList = document.getElementById('invitedList');
+  const noInvites = document.getElementById('noInvites');
+  const inviteeList = document.getElementById('inviteeList');
+  const addMoreBtn = document.getElementById('addMoreBtn');
+  
+  const eventData = {
+    'tech-summit': {
+      date: 'June 15, 2024 • 9:00 AM',
+      location: 'San Francisco Convention Center',
+      description: 'Join industry leaders discussing cutting-edge technology trends, innovation strategies, and the future of digital transformation.'
+    },
+    'startup-mixer': {
+      date: 'June 20, 2024 • 6:00 PM',
+      location: 'The Startup Hub, San Francisco',
+      description: 'Casual networking event for founders, investors, and tech enthusiasts. Perfect for making meaningful connections.'
+    },
+    'design-workshop': {
+      date: 'June 22, 2024 • 2:00 PM',
+      location: 'Design Studio SF',
+      description: 'Hands-on workshop covering modern UX/UI principles, design systems, and best practices for product designers.'
+    },
+    'ai-conference': {
+      date: 'July 5, 2024 • 10:00 AM',
+      location: 'Tech Arena, San Francisco',
+      description: 'Explore the latest advances in artificial intelligence, machine learning, and their real-world applications.'
+    },
+    'product-launch': {
+      date: 'July 10, 2024 • 7:00 PM',
+      location: 'Grand Ballroom, Downtown SF',
+      description: 'Exclusive launch party for our revolutionary new product. Network with the team and be among the first to experience it.'
+    }
+  };
+  
+  eventSelect.addEventListener('change', (e) => {
+    if (e.target.value) {
+      const event = eventData[e.target.value];
+      document.getElementById('detailDate').textContent = event.date;
+      document.getElementById('detailLocation').textContent = event.location;
+      document.getElementById('detailDescription').textContent = event.description;
+      eventDetails.classList.add('show');
+    } else {
+      eventDetails.classList.remove('show');
+    }
+  });
+  
+  function updateRemoveButtons() {
+    const rows = inviteeList.querySelectorAll('.invitee-row');
+    rows.forEach((row, index) => {
+      const removeBtn = row.querySelector('.remove-btn');
+      if (rows.length > 1) {
+        removeBtn.style.visibility = 'visible';
+        removeBtn.onclick = (e) => {
+          e.preventDefault();
+          row.remove();
+          updateRemoveButtons();
+        };
+      } else {
+        removeBtn.style.visibility = 'hidden';
+      }
+    });
+  }
+  
+  addMoreBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    const rows = inviteeList.querySelectorAll('.invitee-row');
+    if (rows.length >= 10) {
+      alert('Maximum 10 people per batch');
+      return;
+    }
+    const newRow = document.createElement('div');
+    newRow.className = 'invitee-row';
+    newRow.innerHTML = `
+      <input type="text" class="invitee-name" placeholder="Name" required>
+      <input type="email" class="invitee-email" placeholder="Email address" required>
+      <button type="button" class="remove-btn">Remove</button>
+    `;
+    inviteeList.appendChild(newRow);
+    updateRemoveButtons();
+  });
+  
+  updateRemoveButtons();
+  
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    
+    if (!eventSelect.value) {
+      alert('Please select an event');
+      return;
+    }
+    
+    const rows = inviteeList.querySelectorAll('.invitee-row');
+    const invitees = [];
+    
+    rows.forEach(row => {
+      const name = row.querySelector('.invitee-name').value.trim();
+      const email = row.querySelector('.invitee-email').value.trim();
+      if (name && email) {
+        invitees.push({ name, email });
+      }
+    });
+    
+    if (invitees.length === 0) {
+      alert('Please add at least one invitee');
+      return;
+    }
+    
+    // Show success message
+    successMsg.classList.add('show');
+    
+    // Animate workflow steps
+    setTimeout(() => {
+      document.getElementById('step2').classList.add('active');
+      document.getElementById('flow1').querySelector('.flow-icon').classList.add('complete');
+    }, 500);
+    
+    setTimeout(() => {
+      document.getElementById('flow2').querySelector('.flow-icon').classList.add('complete');
+    }, 1000);
+    
+    setTimeout(() => {
+      document.getElementById('flow3').querySelector('.flow-icon').classList.add('complete');
+    }, 1500);
+    
+    setTimeout(() => {
+      document.getElementById('step3').classList.add('active');
+      document.getElementById('flow4').querySelector('.flow-icon').classList.add('complete');
+      
+      // Show invitations
+      noInvites.style.display = 'none';
+      invitedList.style.display = 'block';
+      invitedList.innerHTML = invitees.map((invitee, idx) => {
+        const initials = invitee.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+        return `
+          <div class="invite-card" style="animation: slideIn 0.3s ease-out ${idx * 100}ms both;">
+            <div class="invite-avatar">${initials}</div>
+            <div class="invite-info">
+              <div class="invite-name">${invitee.name}</div>
+              <div class="invite-email">${invitee.email}</div>
+            </div>
+            <div class="invite-status">✓ Invited</div>
+          </div>
+        `;
+      }).join('');
+    }, 2000);
+    
+    // Reset form
+    setTimeout(() => {
+      inviteeList.innerHTML = `
+        <div class="invitee-row">
+          <input type="text" class="invitee-name" placeholder="Name" required>
+          <input type="email" class="invitee-email" placeholder="Email address" required>
+          <button type="button" class="remove-btn" style="visibility: hidden;">Remove</button>
+        </div>
+      `;
+      updateRemoveButtons();
+      eventSelect.value = '';
+      eventDetails.classList.remove('show');
+      successMsg.classList.remove('show');
+      document.querySelectorAll('.workflow-step').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.flow-icon').forEach(el => el.classList.remove('complete'));
+      noInvites.style.display = 'block';
+      invitedList.style.display = 'none';
+    }, 6000);
+  });
+  
+  // Add slide-in animation
+  const style = document.createElement('style');
+  style.textContent = '@keyframes slideIn { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: translateX(0); } }';
+  document.head.appendChild(style);
+</script>
+
+</body>
+</html>
